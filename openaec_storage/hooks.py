@@ -47,7 +47,11 @@ scheduler_events = {"hourly": ["openaec_storage.overdracht.opruimen"]}
 
 # Projectdossier (dossier.py): revisie en status per versie; het bestand volgt zijn huidige versie.
 doc_events = {
-	"Bestandsversie": {"before_insert": "openaec_storage.dossier.bij_nieuwe_versie"},
+	# Wijzigingen t.o.v. de vorige versie (wijzigingen.py): op de achtergrond, na de commit.
+	"Bestandsversie": {
+		"before_insert": "openaec_storage.dossier.bij_nieuwe_versie",
+		"after_insert": "openaec_storage.wijzigingen.bij_nieuwe_versie",
+	},
 	"Opslagbestand": {"validate": "openaec_storage.dossier.bij_bestand_opslaan"},
 }
 
