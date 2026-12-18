@@ -21,6 +21,8 @@ has_permission = {
 	# Overdrachten staan los van de ruimtes: alleen de maker (en het beheer).
 	"Overdracht": "openaec_storage.rechten.recht_op_overdracht",
 	"Overdrachtbestand": "openaec_storage.rechten.recht_op_overdracht",
+	# Beoordelingen: de indiener, de leden van de ruimte en de beoordelaars lezen; wijzigen alleen via beoordeling.py.
+	"Dossierbeoordeling": "openaec_storage.beoordeling.heeft_recht",
 }
 
 permission_query_conditions = {
@@ -29,6 +31,7 @@ permission_query_conditions = {
 	"Opslagbestand": "openaec_storage.rechten.query_bestand",
 	"Opslagwijziging": "openaec_storage.rechten.query_wijziging",
 	"Overdracht": "openaec_storage.rechten.query_overdracht",
+	"Dossierbeoordeling": "openaec_storage.beoordeling.query",
 }
 
 # Deellinks zonder account: /delen/<token> (www/delen.html)

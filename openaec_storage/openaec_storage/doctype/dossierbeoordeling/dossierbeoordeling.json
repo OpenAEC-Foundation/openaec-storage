@@ -1,0 +1,142 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 00:00:00.000000",
+ "description": "Een aanbieding van dossierdocumenten (vaste versies) aan beoordelaars in stappen, met een termijn (beoordeling.py).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ruimte",
+  "titel",
+  "indiener",
+  "bericht",
+  "termijn",
+  "status",
+  "stap",
+  "aantal_stappen",
+  "afgerond_op",
+  "reden",
+  "documenten",
+  "beoordelaars",
+  "besluiten"
+ ],
+ "fields": [
+  {
+   "fieldname": "ruimte",
+   "fieldtype": "Link",
+   "label": "Ruimte",
+   "options": "Ruimte",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "titel",
+   "fieldtype": "Data",
+   "label": "Titel",
+   "reqd": 1,
+   "in_list_view": 1,
+   "length": 255
+  },
+  {
+   "fieldname": "indiener",
+   "fieldtype": "Link",
+   "label": "Indiener",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "bericht",
+   "fieldtype": "Small Text",
+   "label": "Bericht"
+  },
+  {
+   "fieldname": "termijn",
+   "fieldtype": "Date",
+   "label": "Termijn",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "lopend\nafgerond\ningetrokken",
+   "default": "lopend",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "stap",
+   "fieldtype": "Int",
+   "label": "Huidige stap",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aantal_stappen",
+   "fieldtype": "Int",
+   "label": "Aantal stappen",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "afgerond_op",
+   "fieldtype": "Datetime",
+   "label": "Gesloten op",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reden",
+   "fieldtype": "Small Text",
+   "label": "Reden van intrekken",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documenten",
+   "fieldtype": "Table",
+   "label": "Documenten",
+   "options": "Dossierbeoordeling Document"
+  },
+  {
+   "fieldname": "beoordelaars",
+   "fieldtype": "Table",
+   "label": "Beoordelaars",
+   "options": "Dossierbeoordeling Beoordelaar"
+  },
+  {
+   "fieldname": "besluiten",
+   "fieldtype": "Table",
+   "label": "Besluiten",
+   "options": "Dossierbeoordeling Besluit"
+  }
+ ],
+ "modified": "2026-12-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OpenAEC Storage",
+ "name": "Dossierbeoordeling",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "All",
+   "read": 1
+  }
+ ],
+ "autoname": "format:BEO-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "titel",
+ "track_changes": 1
+}
