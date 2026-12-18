@@ -26,6 +26,16 @@ class TestDeelpagina(IntegrationTestCase):
 		self.assertIn('data-token="abc123"', html)
 		self.assertIn("openaec_storage.delen.", html)
 
+	def test_gast_krijgt_geen_sessietoken(self):
+		self.assertIn('data-csrf=""', pagina("delen/abc123"))
+
+	def test_ingelogde_afzender_krijgt_eigen_sessietoken(self):
+		frappe.set_user("Administrator")
+		html = pagina("delen/abc123")
+		token = frappe.sessions.get_csrf_token()
+		self.assertTrue(token)
+		self.assertIn(f'data-csrf="{token}"', html)
+
 	def test_token_wordt_ge_escaped(self):
 		html = pagina('delen/x"><script>')
 		self.assertNotIn('"><script>', html.split("data-token=", 1)[1][:40])

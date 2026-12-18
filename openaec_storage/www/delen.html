@@ -23,7 +23,7 @@
 {% block content %}
 {%- set hs = huisstijl -%}
 <main id="inhoud" class="oa-login oas-delen{% if hs.kleur %} oa-login-huisstijl{% endif %}"
-	data-token="{{ token | e }}" data-stand="{{ stand | e }}" data-soort="{{ (soort or '') | e }}"
+	data-token="{{ token | e }}" data-csrf="{{ csrf | e }}" data-stand="{{ stand | e }}" data-soort="{{ (soort or '') | e }}"
 	{%- if hs.kleur %} style="--oa-huisstijl-kleur: {{ hs.kleur | e }}; --oas-kleur: {{ hs.kleur | e }}"{% endif %}>
 	<div class="wrap oa-login-raster">
 		<aside class="hero oa-login-intro op-donker{% if hs.afbeelding %} met-afbeelding{% endif %}"
@@ -128,9 +128,11 @@
 	const zeg = (tekst, fout = false) => { melding.textContent = tekst || ""; melding.classList.toggle("oas-fout", fout) }
 
 	const roep = async (methode, gegevens = {}) => {
+		const headers = { "Content-Type": "application/json", "Accept": "application/json" }
+		if (root.dataset.csrf) headers["X-Frappe-CSRF-Token"] = root.dataset.csrf
 		const r = await fetch(`/api/method/openaec_storage.delen.${methode}`, {
 			method: "POST",
-			headers: { "Content-Type": "application/json", "Accept": "application/json" },
+			headers,
 			body: JSON.stringify({ token, wachtwoord: wachtwoord || null, ...gegevens }),
 		})
 		const data = await r.json().catch(() => ({}))

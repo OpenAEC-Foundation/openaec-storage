@@ -38,6 +38,8 @@ FOUTEN = {
 
 def get_context(context):
 	context.no_breadcrumbs = True
+	# Ook een ingelogde afzender kan de openbare link in dezelfde browser openen.
+	context.csrf = frappe.sessions.get_csrf_token() if frappe.session.user != "Guest" else ""
 	context.token = frappe.form_dict.get("token") or ""
 	context.huisstijl = huisstijl.voor_deelpagina()
 
