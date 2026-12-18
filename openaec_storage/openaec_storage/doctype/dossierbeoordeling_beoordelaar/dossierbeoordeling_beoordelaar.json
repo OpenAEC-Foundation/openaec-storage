@@ -1,0 +1,55 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 00:00:00.000000",
+ "description": "Beoordelaar in een stap van een beoordeling.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stap",
+  "gebruiker",
+  "rol",
+  "klaar_op"
+ ],
+ "fields": [
+  {
+   "fieldname": "stap",
+   "fieldtype": "Int",
+   "label": "Stap",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "gebruiker",
+   "fieldtype": "Link",
+   "label": "Gebruiker",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rol",
+   "fieldtype": "Select",
+   "label": "Rol",
+   "options": "beoordelaar\nter_kennisname",
+   "default": "beoordelaar",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "klaar_op",
+   "fieldtype": "Datetime",
+   "label": "Klaar op",
+   "in_list_view": 1
+  }
+ ],
+ "modified": "2026-12-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OpenAEC Storage",
+ "name": "Dossierbeoordeling Beoordelaar",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": [],
+ "istable": 1,
+ "permissions": []
+}

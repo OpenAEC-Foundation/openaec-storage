@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 00:00:00.000000",
+ "description": "Besluit van een beoordelaar over één document.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stap",
+  "gebruiker",
+  "bestand",
+  "besluit",
+  "opmerking",
+  "bijlage",
+  "tijd"
+ ],
+ "fields": [
+  {
+   "fieldname": "stap",
+   "fieldtype": "Int",
+   "label": "Stap",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "gebruiker",
+   "fieldtype": "Link",
+   "label": "Beoordelaar",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bestand",
+   "fieldtype": "Link",
+   "label": "Document",
+   "options": "Opslagbestand",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "besluit",
+   "fieldtype": "Select",
+   "label": "Besluit",
+   "options": "akkoord\nakkoord_opmerkingen\nniet_akkoord\ngezien",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "opmerking",
+   "fieldtype": "Small Text",
+   "label": "Opmerking"
+  },
+  {
+   "fieldname": "bijlage",
+   "fieldtype": "Link",
+   "label": "Bijlage",
+   "options": "Opslagbestand",
+   "description": "Een bestand in de ruimte, bijv. een pdf met aantekeningen."
+  },
+  {
+   "fieldname": "tijd",
+   "fieldtype": "Datetime",
+   "label": "Tijd"
+  }
+ ],
+ "modified": "2026-12-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OpenAEC Storage",
+ "name": "Dossierbeoordeling Besluit",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": [],
+ "istable": 1,
+ "permissions": []
+}

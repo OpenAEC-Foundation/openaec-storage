@@ -12,8 +12,10 @@ die vrijgegeven is. Is er van een document nog niets vrijgegeven, dan de nieuwst
 `voorlopig: true` (de lijst markeert die duidelijk). Is alles vervallen, dan staat het document er niet in. Een nieuwe
 vrijgegeven revisie vervangt dus vanzelf de vorige.
 
-Instelbaar per omgeving (site_config `openaec_dossier`, zie `instellingen`): de fases, disciplines, soorten en de
-namen van de vaste mappen. De statussen liggen vast (de berekening van Actueel hangt ervan af).
+Instelbaar per omgeving (site_config `openaec_dossier`, zie `instellingen`): de fases, disciplines, soorten, de
+namen van de vaste mappen en `vrijgeven`: `vrij` (standaard: wie mag schrijven, zet de status ook op vrijgegeven) of
+`beoordeling` (vrijgeven alleen via een afgeronde beoordeling, of door een beheerder van de ruimte met een reden; zie
+beoordeling.py). De statussen liggen vast (de berekening van Actueel hangt ervan af).
 
 Rechten: lezen met leesrecht op de plek (lid van de ruimte of een deling), wijzigen met schrijfrecht op de plek, in
 een map die niet alleen-lezen is (zoals uploaden). Actueel en het hoofdmodel alleen voor wie de ruimte mag lezen.
@@ -74,7 +76,9 @@ STANDAARD = {
 		{"code": "OVR", "naam": "Overig", "extensies": []},
 	],
 	"mappen": {"fases": "Fases", "model": "3D-model", "fotos": "Foto's", "correspondentie": "Correspondentie"},
+	"vrijgeven": "vrij",
 }
+VRIJGEVEN = ("vrij", "beoordeling")
 
 
 def _lijst(waarde, standaard: list) -> list[dict]:
@@ -105,6 +109,7 @@ def instellingen() -> dict:
 		"soorten": _lijst(eigen.get("soorten"), STANDAARD["soorten"]),
 		"statussen": list(STATUSSEN),
 		"mappen": mappen,
+		"vrijgeven": eigen.get("vrijgeven") if eigen.get("vrijgeven") in VRIJGEVEN else STANDAARD["vrijgeven"],
 	}
 
 
@@ -143,6 +148,7 @@ def keuzes() -> dict:
 		"soorten": kort(i["soorten"]),
 		"statussen": i["statussen"],
 		"mappen": i["mappen"],
+		"vrijgeven": i["vrijgeven"],
 	}
 
 
@@ -338,8 +344,9 @@ def eigenschappen(bestand: str) -> dict:
 		limit_page_length=0,
 		ignore_permissions=True,
 	)
-	from openaec_storage import mapsjablonen
+	from openaec_storage import beoordeling, mapsjablonen
 
+	lopend = beoordeling.lopende_per_versie(rij.ruimte)
 	return {
 		"bestand": rij.name,
 		"naam": rij.naam,
@@ -356,6 +363,7 @@ def eigenschappen(bestand: str) -> dict:
 				"status": v.revisiestatus or None,
 				"maker": v.maker,
 				"creation": v.creation,
+				"beoordeling": lopend.get((rij.name, cint(v.volgnummer))),
 			}
 			for v in versies
 		],
@@ -413,11 +421,17 @@ def _controleer_uniek(rij, waarden: dict) -> None:
 		)
 
 
-def _zet(rij, waarden: dict) -> dict:
-	from openaec_storage import mapsjablonen
+def _zet(rij, waarden: dict, reden: str | None = None) -> dict:
+	from openaec_storage import beoordeling, mapsjablonen
 
 	mapsjablonen.controleer_schrijven(rij.ruimte, rij.map)
 	waarden = dict(waarden)
+	if "revisiestatus" in waarden and cint(rij.huidige_versie):
+		# Een versie in een lopende beoordeling krijgt haar status van de beoordeling (of na intrekken weer vrij).
+		if beoordeling.lopend_voor(rij.name, cint(rij.huidige_versie)):
+			weiger(_("{0} is in beoordeling; trek de beoordeling eerst in").format(rij.naam), "beoordeling_loopt_al")
+		if waarden["revisiestatus"] == VRIJGEGEVEN and rij.revisiestatus != VRIJGEGEVEN:
+			beoordeling.vereis_vrijgeven(rij, reden)
 	if waarden.get("documentcode") == "AUTO":
 		# Een nieuwe code met de discipline en soort die het bestand krijgt (of al heeft), anders die uit het voorstel.
 		waarden["documentcode"] = voorstel_voor(
@@ -449,11 +463,12 @@ def _als_lijst(waarde) -> list:
 
 
 @frappe.whitelist(methods=["POST"])
-def zet_eigenschappen(bestanden=None, waarden=None) -> dict:
+def zet_eigenschappen(bestanden=None, waarden=None, reden=None) -> dict:
 	"""Zet dossiergegevens op één of meer bestanden (ook bulk, hoogstens 500). `waarden`: een deel van `documentcode`,
 	`discipline`, `soort`, `fase`, `revisie`, `status`; leeg haalt een waarde weg. Een documentcode bij meer dan één
 	bestand alleen als `AUTO` (per bestand een voorstel). Revisie en status gelden voor de huidige versie. Alles of
-	niets: weigert één bestand, dan verandert er niets (foutcode van dat bestand)."""
+	niets: weigert één bestand, dan verandert er niets (foutcode van dat bestand). `reden`: bij `vrijgeven:
+	beoordeling` kan een beheerder van de ruimte met een reden toch direct vrijgeven."""
 	ids = [str(b) for b in _als_lijst(bestanden) if b]
 	if not ids:
 		frappe.throw(_("Kies minstens één bestand"))
@@ -465,7 +480,7 @@ def zet_eigenschappen(bestanden=None, waarden=None) -> dict:
 	if len(ids) > 1 and waarden.get("documentcode") not in (None, "AUTO"):
 		weiger(_("Eén documentcode hoort bij één document; kies Automatisch voor meer bestanden"), "dossier_code_bulk")
 	rijen = [_bestand(b, "write") for b in ids]
-	uit = [_zet(rij, waarden) for rij in rijen]
+	uit = [_zet(rij, waarden, reden) for rij in rijen]
 	return {"bestanden": uit, "aantal": len(uit)}
 
 
@@ -569,6 +584,9 @@ def actueel(ruimte: str, discipline: str | None = None, soort: str | None = None
 		"discipline": {d["code"]: n for n, d in enumerate(i["disciplines"])},
 		"soort": {s["code"]: n for n, s in enumerate(i["soorten"])},
 	}
+	from openaec_storage import beoordeling
+
+	lopend = beoordeling.lopende_per_versie(ruimte)
 	documenten = []
 	for r in bereken_actueel(_kandidaten(ruimte)):
 		if discipline and (r.discipline or "") != discipline.upper():
@@ -595,6 +613,7 @@ def actueel(ruimte: str, discipline: str | None = None, soort: str | None = None
 				"gewijzigd": r.creation,
 				"maker": r.maker,
 				"hoofdmodel": bool(cint(r.hoofdmodel)),
+				"beoordeling": lopend.get((r.bestand, cint(r.volgnummer))),
 			}
 		)
 	documenten.sort(
@@ -622,13 +641,16 @@ def actueel(ruimte: str, discipline: str | None = None, soort: str | None = None
 		"groepen": list(groepen.values()),
 		"aantal": len(documenten),
 		"voorlopig": sum(1 for d in documenten if d["voorlopig"]),
+		"mag_schrijven": bool(mag(ruimte, "write")),
 	}
 
 
 @frappe.whitelist()
 def overzicht(ruimte: str) -> dict:
 	"""Voor de mapboom: is dit een projectdossier (een projectruimte), hoeveel documenten staan er in Actueel per
-	discipline, en het hoofdmodel."""
+	discipline, het hoofdmodel en hoeveel beoordelingen op de gebruiker wachten."""
+	from openaec_storage import beoordeling
+
 	vereis(ruimte, "read")
 	soort = frappe.db.get_value("Ruimte", ruimte, "soort")
 	if soort != "project":
@@ -647,6 +669,7 @@ def overzicht(ruimte: str) -> dict:
 		"aantal": sum(tellingen.values()),
 		"disciplines": disciplines,
 		"hoofdmodel": _hoofdmodel(ruimte),
+		"beoordelingen_voor_mij": beoordeling.aantal_voor_mij(ruimte),
 	}
 
 

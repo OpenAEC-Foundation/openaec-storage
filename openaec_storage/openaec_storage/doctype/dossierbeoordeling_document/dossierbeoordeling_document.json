@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 00:00:00.000000",
+ "description": "Document in een beoordeling: het bestand op de vastgelegde versie.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "bestand",
+  "versie",
+  "naam",
+  "documentcode",
+  "revisie",
+  "uitkomst",
+  "gestopt_in_stap"
+ ],
+ "fields": [
+  {
+   "fieldname": "bestand",
+   "fieldtype": "Link",
+   "label": "Bestand",
+   "options": "Opslagbestand",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "versie",
+   "fieldtype": "Int",
+   "label": "Versie",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Het volgnummer van de vastgelegde versie."
+  },
+  {
+   "fieldname": "naam",
+   "fieldtype": "Data",
+   "label": "Naam",
+   "length": 255,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "documentcode",
+   "fieldtype": "Data",
+   "label": "Documentcode",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "revisie",
+   "fieldtype": "Data",
+   "label": "Revisie",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uitkomst",
+   "fieldtype": "Select",
+   "label": "Uitkomst",
+   "options": "open\nvrijgegeven\nniet_akkoord\ningetrokken",
+   "default": "open",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "gestopt_in_stap",
+   "fieldtype": "Int",
+   "label": "Gestopt in stap"
+  }
+ ],
+ "modified": "2026-12-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "OpenAEC Storage",
+ "name": "Dossierbeoordeling Document",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": [],
+ "istable": 1,
+ "permissions": []
+}

@@ -423,6 +423,28 @@ Voor de pagina (gast, POST): `openen(token, wachtwoord?)` → `{naam, bericht, a
 zip, bestanden: [{bestand, naam, pad, grootte}]}` (`pad`: met de map in de overdracht ervoor), `download(token, bestand, wachtwoord?)` → `{url, geldig_seconden}` en
 `zip(token, wachtwoord?)` → de zip zelf.
 
+## Beoordelingen op het projectdossier
+
+`beoordeling.py` met het DocType `Dossierbeoordeling` (kindtabellen Document, Beoordelaar en Besluit): documenten op
+een vaste versie ter beoordeling aanbieden aan beoordelaars in stappen, met een termijn; per document een besluit, de
+uitkomst zet de versie op `vrijgegeven` of terug op `concept`. Taken (ToDo), meldingen (Notification Log) en mail
+gaan via Frappe; elke handeling staat in de wijzigingenlijst (soort `beoordeling`). Met `openaec_dossier.vrijgeven:
+"beoordeling"` in de site_config gaat vrijgeven alleen nog via een beoordeling, of door een beheerder van de ruimte met
+een reden (standaard `vrij`: zoals voorheen). Ontwerp en schermen: `openaec-bench/docs/projectdossier.md`
+(Beoordelingen).
+
+| Functie | Wat |
+|---|---|
+| `bied_aan(bestanden, stappen, termijn, titel, bericht)` | `stappen`: `[[{"gebruiker": …, "rol": "beoordelaar" \| "ter_kennisname"}], …]`; termijn standaard 5 werkdagen |
+| `besluit(naam, document, besluit, opmerking, bijlage)` | `akkoord`, `akkoord_opmerkingen`, `niet_akkoord` (met opmerking) of `gezien` |
+| `rond_af(naam)`, `trek_in(naam, reden)` | afronden door de beoordelaar; intrekken door de indiener of een beheerder van de ruimte |
+| `lijst(ruimte, soort)`, `beoordeling(naam)`, `kandidaten(ruimte)` | lezen |
+
+Foutcodes: `beoordeling_geen_documentcode`, `beoordeling_loopt_al`, `beoordeling_een_ruimte`, `beoordeling_geen_lid`,
+`beoordeling_geen_beoordelaar`, `beoordeling_niet_jouw_stap`, `beoordeling_gesloten`, `beoordeling_besluit_ontbreekt`,
+`beoordeling_opmerking_ontbreekt`, `beoordeling_onbekend_besluit`, `beoordeling_geen_recht`,
+`dossier_vrijgeven_via_beoordeling`.
+
 ## Tests
 
     bench --site <site> run-tests --app openaec_storage
