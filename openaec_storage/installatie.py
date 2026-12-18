@@ -69,6 +69,15 @@ def na_installatie():
 	zorg_voor_projectveld()
 
 
+def vul_wijzigingen_aan():
+	"""Bestaande bestanden krijgen op de achtergrond de wijzigingen bij hun huidige versie (zie wijzigingen.vul_aan)."""
+	if frappe.db.sql(
+		"""select 1 from `tabBestandsversie` v join `tabOpslagbestand` b on b.name = v.bestand
+		where v.volgnummer = b.huidige_versie and ifnull(v.wijzigingen, '') = '' and b.verwijderd_op is null limit 1"""
+	):
+		frappe.enqueue("openaec_storage.wijzigingen.vul_aan", queue="long", timeout=4 * 3600, job_id="storage-wijzigingen-aanvullen", deduplicate=True)
+
+
 def na_migratie():
 	from openaec_storage.dossier import zorg_voor_dossiersjabloon
 	from openaec_storage.mapsjablonen import zorg_voor_standaardsjablonen
@@ -77,3 +86,4 @@ def na_migratie():
 	zorg_voor_standaardsjablonen()
 	zorg_voor_dossiersjabloon()
 	zorg_voor_projectveld()
+	vul_wijzigingen_aan()

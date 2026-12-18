@@ -21,6 +21,7 @@ from frappe import _
 from frappe.utils import get_url, add_to_date, cint, flt, now_datetime
 
 from openaec_storage import mapsjablonen, namen, s3, veiligheid
+from openaec_storage import wijzigingen as verschil
 from openaec_storage.rechten import (
 	RANG,
 	actieve_deling,
@@ -215,14 +216,119 @@ def bladeren(ruimte: str | None = None, map: str | None = None, deling: str | No
 
 @frappe.whitelist()
 def versies(bestand: str) -> list[dict]:
+	"""Alle versies, nieuwste eerst; `wijzigingen` is de korte samenvatting t.o.v. de vorige versie (soort en telling),
+	of None zolang die nog niet is uitgerekend."""
 	_bestand(bestand, "read")
-	return frappe.get_all(
+	rijen = frappe.get_all(
 		"Bestandsversie",
 		filters={"bestand": bestand},
-		fields=["volgnummer", "grootte", "sha256", "bron", "maker", "creation"],
+		fields=["volgnummer", "grootte", "sha256", "bron", "maker", "creation", "wijzigingen"],
 		order_by="volgnummer desc",
 		ignore_permissions=True,
 	)
+	for rij in rijen:
+		rij["wijzigingen"] = verschil.telling(rij["wijzigingen"])
+	return rijen
+
+
+@frappe.whitelist()
+def vergelijk(bestand: str, van: int | None = None, tot: int | None = None) -> dict:
+	"""Wat er veranderde van versie `van` naar versie `tot` (standaard: de huidige tegenover de versie ervoor). Twee
+	opeenvolgende versies komen uit wat al bewaard is; anders wordt de vergelijking nu uitgerekend.
+	`{bestand, naam, van, tot, wijzigingen: {soort, telling, regels|items, afgekapt?}}`; `van` is 0 bij de eerste versie."""
+	doc = _bestand(bestand, "read")
+	tot = cint(tot) or cint(doc.huidige_versie)
+	van = cint(van) if van not in (None, "") else tot - 1
+	if van < 0 or tot < 1 or van >= tot:
+		frappe.throw(_("Kies een oudere en een nieuwere versie"))
+	velden = ["name", "volgnummer", "s3_sleutel", "grootte", "wijzigingen"]
+	nieuw = frappe.db.get_value("Bestandsversie", {"bestand": bestand, "volgnummer": tot}, velden, as_dict=True)
+	oud = frappe.db.get_value("Bestandsversie", {"bestand": bestand, "volgnummer": van}, velden, as_dict=True) if van else None
+	if not nieuw or (van and not oud):
+		frappe.throw(_("Versie bestaat niet"), frappe.DoesNotExistError)
+	uitkomst = None
+	if nieuw.wijzigingen and (van == tot - 1 or not van):
+		# De bewaarde vergelijking is die met de versie ervoor (bij de eerste versie: met niets).
+		vorige = frappe.db.get_value(
+			"Bestandsversie", {"bestand": bestand, "volgnummer": ("<", tot)}, "volgnummer", order_by="volgnummer desc"
+		)
+		if cint(vorige) == van:
+			uitkomst = json.loads(nieuw.wijzigingen)
+	if uitkomst is None:
+		uitkomst = verschil.tussen(doc.naam, oud, nieuw)
+	return {"bestand": bestand, "naam": doc.naam, "van": van, "tot": tot, "wijzigingen": uitkomst}
+
+
+@frappe.whitelist()
+def nieuwste(ruimte: str, map: str | None = None, zoek: str | None = None, start: int = 0, aantal: int = 100) -> dict:
+	"""Alle bestanden van een ruimte (of onder een map), de laatst gewijzigde eerst, met hun huidige versie: wie hem
+	maakte, wanneer, en wat er veranderde. `{bestanden: [{name, naam, map, map_pad, huidige_versie, grootte, maker,
+	maker_naam, gewijzigd, wijzigingen}], meer}`."""
+	vereis(ruimte, "read")
+	start, aantal = max(cint(start), 0), min(max(cint(aantal), 1), 500)
+	filters = {"ruimte": ruimte, "verwijderd_op": ("is", "not set")}
+	if map:
+		vereis_op_plek(ruimte, map, "read")
+		filters["map"] = ("in", _submappen(map))
+	if zoek and zoek.strip():
+		filters["naam"] = ("like", f"%{zoek.strip()}%")
+	bestanden = frappe.get_all(
+		"Opslagbestand",
+		filters=filters,
+		fields=["name", "naam", "map", "huidige_versie", "grootte", "modified"],
+		order_by="modified desc",
+		limit_start=start,
+		limit_page_length=aantal + 1,
+		ignore_permissions=True,
+	)
+	meer = len(bestanden) > aantal
+	bestanden = bestanden[:aantal]
+	versies = {}
+	if bestanden:
+		for v in frappe.get_all(
+			"Bestandsversie",
+			filters={"bestand": ("in", [b.name for b in bestanden])},
+			fields=["bestand", "volgnummer", "maker", "creation", "wijzigingen"],
+			ignore_permissions=True,
+		):
+			versies[(v.bestand, v.volgnummer)] = v
+	paden: dict = {}
+	namen: dict = {}
+	uit = []
+	for b in bestanden:
+		v = versies.get((b.name, cint(b.huidige_versie))) or {}
+		maker = v.get("maker")
+		if maker and maker not in namen:
+			namen[maker] = frappe.db.get_value("User", maker, "full_name") or maker
+		uit.append(
+			{
+				"name": b.name,
+				"naam": b.naam,
+				"map": b.map,
+				"map_pad": _map_pad(b.map, paden),
+				"huidige_versie": b.huidige_versie,
+				"grootte": b.grootte,
+				"maker": maker,
+				"maker_naam": namen.get(maker),
+				"gewijzigd": v.get("creation") or b.modified,
+				"wijzigingen": verschil.telling(v.get("wijzigingen")),
+			}
+		)
+	return {"bestanden": uit, "meer": meer}
+
+
+def _map_pad(map: str | None, cache: dict) -> str:
+	"""Het pad van een map vanaf de wortel van de ruimte ("Tekeningen/Bouwkundig"); leeg in de wortel."""
+	if not map:
+		return ""
+	if map not in cache:
+		rij = frappe.db.get_value("Opslagmap", map, ["naam", "bovenliggende"], as_dict=True)
+		if not rij:
+			cache[map] = ""
+		else:
+			boven = _map_pad(rij.bovenliggende, cache)
+			cache[map] = f"{boven}/{rij.naam}" if boven else rij.naam
+	return cache[map]
 
 
 # --- uploaden ----------------------------------------------------------------------------------------
